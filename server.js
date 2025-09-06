@@ -63,7 +63,16 @@ async function finalizeCall(res, lang, from, wasteType) {
   res.type('text/xml').send(twiml.toString());
 }
 
-// --- start call
+// --- root route for testing
+app.get('/', (req, res) => {
+  res.send('🚀 IVR Server is running!');
+});
+
+// --- /voice route
+app.get('/voice', (req, res) => {
+  res.send('✅ Twilio IVR POST endpoint. Use POST to /voice to start IVR.');
+});
+
 app.post('/voice', (req, res) => {
   const twiml = new VoiceResponse();
   const gather = twiml.gather({
@@ -78,6 +87,10 @@ app.post('/voice', (req, res) => {
 });
 
 // --- language selection
+app.get('/language', (req, res) => {
+  res.send('✅ Language POST endpoint. Use POST to /language.');
+});
+
 app.post('/language', (req, res) => {
   const twiml = new VoiceResponse();
   const digits = req.body.Digits;
@@ -95,6 +108,13 @@ app.post('/language', (req, res) => {
   });
   gather.say({ language: lang, voice: 'alice' }, prompts[lang].q1);
   res.type('text/xml').send(twiml.toString());
+});
+
+// --- Q1–Q5 routes with GET for testing
+['q1','q2','q3','q4','q5'].forEach(q => {
+  app.get(`/${q}`, (req,res)=>{
+    res.send(`✅ ${q.toUpperCase()} POST endpoint. Use POST to /${q}`);
+  });
 });
 
 // --- Q1 handler
@@ -178,4 +198,5 @@ app.post('/q5', (req, res) => {
   return finalizeCall(res, lang, req.body.From, 'landfill');
 });
 
+// --- start server
 app.listen(process.env.PORT || 3000, () => console.log('🚀 Server listening'));
