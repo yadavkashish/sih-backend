@@ -10,7 +10,9 @@ const client = require('twilio')(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN);
 const VoiceResponse = twilio.twiml.VoiceResponse;
 
 const app = express();
-app.use(bodyParser.urlencoded({ extended: false }));
+app.use(express.urlencoded({ extended: false }));
+app.use(express.json());
+
 
 // --- connect DB
 mongoose.connect(process.env.MONGODB_URI)
@@ -63,6 +65,11 @@ async function finalizeCall(res, lang, from, wasteType) {
   res.type('text/xml').send(twiml.toString());
 }
 
+
+app.get('*', (req, res) => {
+  res.send('🛠 Server is alive! Path: ' + req.originalUrl);
+});
+
 // --- root route for testing
 app.get('/', (req, res) => {
   res.send('🚀 IVR Server is running!');
@@ -74,6 +81,7 @@ app.get('/voice', (req, res) => {
 });
 
 app.post('/voice', (req, res) => {
+   console.log('📞 Incoming call from Twilio:', req.body);
   const twiml = new VoiceResponse();
   const gather = twiml.gather({
     input: 'speech dtmf',
@@ -199,4 +207,4 @@ app.post('/q5', (req, res) => {
 });
 
 // --- start server
-app.listen(process.env.PORT || 3000, () => console.log('🚀 Server listening'));
+app.listen(process.env.PORT ||3000, () => console.log('🚀 Server listening'));
