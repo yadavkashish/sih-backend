@@ -66,7 +66,7 @@ async function finalizeCall(res, lang, from, wasteType) {
 }
 
 
-app.get('*', (req, res) => {
+app.get('/*', (req, res) => {
   res.send('🛠 Server is alive! Path: ' + req.originalUrl);
 });
 
