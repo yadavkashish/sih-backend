@@ -66,9 +66,11 @@ async function finalizeCall(res, lang, from, wasteType) {
 }
 
 
-app.get('/*', (req, res) => {
+// Catch-all fallback
+app.use((req, res) => {
   res.send('🛠 Server is alive! Path: ' + req.originalUrl);
 });
+
 
 // --- root route for testing
 app.get('/', (req, res) => {
