@@ -22,7 +22,7 @@ mongoose.connect(process.env.MONGODB_URI)
 // --- prompts for multi-language
 const prompts = {
   'en-US': {
-    welcome: 'Welcome to the municipal waste helpline. For Hindi press 1 or say Hindi. For English press 2 or say English.',
+    welcome: 'Welcome to the municipal waste helpline. For Hindi press 1. For English press 2.',
     q1: 'Is this waste biodegradable, like food, vegetables, or garden leaves? Press 1 for Yes, 2 for No.',
     q2: 'Is it made of recyclable material like paper, cardboard, plastic bottles, glass, or metals? Press 1 for Yes, 2 for No.',
     q3: 'Does it contain hazardous items like batteries, medicines, chemicals, sanitary pads, or syringes? Press 1 for Yes, 2 for No.',
@@ -31,7 +31,7 @@ const prompts = {
     result: type => `This belongs in the ${type} bin. Thank you for using the helpline. Goodbye!`
   },
   'hi-IN': {
-    welcome: 'म्युनिसिपल वेस्ट हेल्पलाइन में आपका स्वागत है। हिंदी के लिए 1 दबाएँ या हिंदी कहें। अंग्रेज़ी के लिए 2 दबाएँ या English कहें।',
+    welcome: 'म्युनिसिपल वेस्ट हेल्पलाइन में आपका स्वागत है। हिंदी के लिए 1 दबाएँ। अंग्रेज़ी के लिए 2 दबाएँ।',
     q1: 'क्या यह कचरा जैविक है जैसे खाना, सब्ज़ियाँ या पत्ते? हाँ के लिए 1 दबाएँ, नहीं के लिए 2 दबाएँ।',
     q2: 'क्या यह रिसायक्लेबल है जैसे कागज़, प्लास्टिक बोतलें, शीशा या धातु? हाँ के लिए 1, नहीं के लिए 2 दबाएँ।',
     q3: 'क्या इसमें खतरनाक सामान है जैसे बैटरी, दवाइयाँ, कैमिकल, सेनेटरी पैड या सिरिंज? हाँ के लिए 1, नहीं के लिए 2 दबाएँ।',
@@ -102,21 +102,19 @@ app.get('/language', (req, res) => {
 app.post('/language', (req, res) => {
   const twiml = new VoiceResponse();
   const digits = req.body.Digits;
-  const speech = req.body.SpeechResult || '';
+  const speech = (req.body.SpeechResult || '').trim().toLowerCase();
+
   let lang = 'en-US';
+  if (digits === '1' || speech.includes('हिंदी')) lang = 'hi-IN';
+  if (digits === '2' || speech.includes('english')) lang = 'en-US';
 
-  if (digits === '1' || /हिंदी/.test(speech)) lang = 'hi-IN';
-  if (digits === '2' || /english/i.test(speech)) lang = 'en-US';
+  // **Immediately redirect to Q1**
+  twiml.redirect({ method: 'POST' }, `/q1?lang=${lang}`);
 
-  const gather = twiml.gather({
-    input: 'dtmf speech',
-    numDigits: 1,
-    action: `/q1?lang=${lang}`,
-    method: 'POST'
-  });
-  gather.say({ language: lang, voice: 'alice' }, prompts[lang].q1);
   res.type('text/xml').send(twiml.toString());
 });
+
+
 
 // --- Q1–Q5 routes with GET for testing
 ['q1','q2','q3','q4','q5'].forEach(q => {
