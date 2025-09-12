@@ -73,9 +73,7 @@ async function finalizeCall(res, lang, from, wasteType) {
 }
 
 
-app.use((req, res) => {
-  res.status(404).send("Route not found");
-});
+
 
 
 // --- root route for testing
@@ -89,7 +87,6 @@ app.get('/voice', (req, res) => {
 });
 
 app.post('/voice', (req, res) => {
-  console.log('📞 Incoming call from Twilio:', req.body);
   const twiml = new VoiceResponse();
   const gather = twiml.gather({
     input: 'speech dtmf',
@@ -97,14 +94,13 @@ app.post('/voice', (req, res) => {
     action: '/language',
     method: 'POST',
     speechTimeout: 'auto',
-    speechModel: 'default',
-    language: 'en-US',  // for TTS (Alice voice)
-    speechModelLanguage: 'hi-IN' // 👈 NEW: allow Hindi recognition
+    language: 'en-US'  // works for both DTMF & speech
   });
 
   gather.say({ language: 'en-US', voice: 'alice' }, prompts['en-US'].welcome);
   res.type('text/xml').send(twiml.toString());
 });
+
 
 // --- language selection
 app.get('/language', (req, res) => {
@@ -127,13 +123,13 @@ app.post('/language', (req, res) => {
     numDigits: 1,
     action: `/q1?lang=${lang}`,
     method: 'POST',
-    speechTimeout: 'auto',
-    speechModelLanguage: lang   // 👈 adjust speech recognition to match chosen language
+    language: lang  // <-- correct
   });
 
   gather.say({ language: lang, voice: 'alice' }, prompts[lang].q1);
   res.type('text/xml').send(twiml.toString());
 });
+
 
 
 // --- Q1–Q5 routes with GET for testing
@@ -224,6 +220,13 @@ app.post('/q5', (req, res) => {
   return finalizeCall(res, lang, req.body.From, 'landfill');
 });
 
+
 // --- start server
-app.listen(process.env.PORT ||3000, () => console.log('🚀 Server listening'));
+app.listen(process.env.PORT || 3000, () => console.log('🚀 Server listening'));
+
+// Catch-all 404 AFTER routes
+app.use((req, res) => {
+  res.type('text/xml').send(new VoiceResponse().say("Sorry, route not found").toString());
+});
+
  
